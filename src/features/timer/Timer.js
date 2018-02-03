@@ -2,18 +2,26 @@
  * @flow
  */
 
-import React, { Component } from 'react'
+import React, { Component, Fragment } from 'react'
+import type { Node } from 'react'
 import { connect } from 'react-redux'
 import styled from 'styled-components'
+import Pace from './Pace'
 import * as TimerActions from './actions'
 import * as ScrambleActions from '../scramble/actions'
 import * as SolvesActions from '../tools/actions'
-import { foreground, primary } from '../../common/colors'
+import { foreground, primary, danger } from '../../common/colors'
+import { timeFormatter, getMean, getAverage } from '../../common/util'
 import type { Scramble } from '../scramble/types'
-import type { Solve } from '../tools/types'
+import type { Solve, SolvesState } from '../tools/types'
 import type { State } from '../../app/types'
 
+// How long the pace bars take to fill up when there are no solves yet.
+const DEFAULT_PACE = 60000
+
 type Props = {
+  children?: Node,
+  pace: ?number,
   scramble: Scramble,
   status: 'paused' | 'uninitialized' | 'initializing' | 'ready' | 'running',
   startTime?: number,
@@ -27,21 +35,39 @@ type Props = {
   addSolve: (time: Solve) => mixed
 }
 
+const isTimerView = status => status === 'ready' || status === 'running'
+
 const H1 = styled.h1`
-  font-family: 'Avenir';
-  font-size: 8em;
-  height: 27vh;
-  line-height: 27vh;
+  font-family: Avenir;
+  font-size: 15vw;
+  line-height: 1.3;
   color: ${(props: Props) => {
     switch (props.status) {
       case 'initializing':
-        return '#e95a5a;'
+        return `${danger};`
       case 'ready':
         return `${primary};`
       default:
         return `${foreground};`
     }
-  }}
+  }};
+
+  @media screen and (min-width: 1120px) {
+    font-size: 168px;
+  }
+`
+
+/**
+ * The space below the time. It has a fixed height so that the time stays in the
+ * same place no matter what is shown here.
+ */
+
+const Below = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 80px;
 `
 
 class Timer extends Component<*> {
@@ -67,6 +93,19 @@ class Timer extends Component<*> {
   }
 
   /**
+   * Space is only used for the timer, so keep it from scrolling the page or
+   * pressing whichever button was clicked last.
+   *
+   * @param e The event object.
+   */
+
+  preventSpaceDefault(e: SyntheticKeyboardEvent<*>) {
+    if (e.keyCode === 32) {
+      e.preventDefault()
+    }
+  }
+
+  /**
    * Runs anytime a key is pressed.
    *
    * If the timer is already running, it stops.
@@ -79,12 +118,14 @@ class Timer extends Component<*> {
 
   onKeyDown = (e: SyntheticKeyboardEvent<*>) => {
     const { status, initializeTimer, updateScramble } = this.props
+
+    this.preventSpaceDefault(e)
+
     if (status === 'running') {
       this.stop()
       this.saveSolve()
       updateScramble()
     } else if (e.keyCode === 32 && status === 'uninitialized') {
-      e.preventDefault()
       initializeTimer()
     }
   }
@@ -101,6 +142,8 @@ class Timer extends Component<*> {
 
   onKeyUp = (e: SyntheticKeyboardEvent<*>) => {
     const { status, unpauseTimer, cancelTimerInitialization } = this.props
+
+    this.preventSpaceDefault(e)
 
     if (status === 'paused') {
       unpauseTimer()
@@ -162,7 +205,7 @@ class Timer extends Component<*> {
   saveSolve() {
     const { scramble, addSolve } = this.props
     const time = this.getElapsedTime()
-    const formattedTime = this.timeFormatter(time)
+    const formattedTime = timeFormatter(time)
 
     const solve = {
       time,
@@ -171,25 +214,6 @@ class Timer extends Component<*> {
     }
 
     addSolve(solve)
-  }
-
-  /**
-   * Formats the elapsed amount of time to a nice-looking string.
-   *
-   * If the timer is running, the format is like this: "32.7".
-   * If the timer isn't running, the format is like this: "32.70".
-   *
-   * @param elapsed The amount of time that has passed in milliseconds.
-   *
-   * @return The amount of time that has passed.
-   */
-
-  timeFormatter(elapsed: number): string {
-    const time = new Date(elapsed)
-    const seconds = time.getSeconds().toString()
-    const milliseconds = time.getMilliseconds().toString().padStart(3, '0')
-
-    return `${seconds}.${milliseconds}`
   }
 
   /**
@@ -211,20 +235,54 @@ class Timer extends Component<*> {
    */
 
   render() {
-    const { status } = this.props
+    const { status, pace, children } = this.props
     const elapsed = this.getElapsedTime()
-    const time = this.timeFormatter(elapsed)
+    const time = timeFormatter(elapsed, status === 'running' ? 1 : 2)
 
     return (
-      <H1 status={status}>
-        {status === 'running' ? time.slice(0, -2) : time.slice(0, -1)}
-      </H1>
+      <Fragment>
+        <H1 status={status}>{time}</H1>
+        <Below>
+          {isTimerView(status) ? (
+            <Pace
+              visible={status === 'running'}
+              progress={Math.min(elapsed / (pace || DEFAULT_PACE), 1)}
+              isOver={pace ? elapsed > pace : false}
+            />
+          ) : (
+            children
+          )}
+        </Below>
+      </Fragment>
     )
   }
 }
 
+/**
+ * Gets the time that the current solve is paced against. This is the average
+ * of the last 5 solves, or the mean of all solves if there are fewer than 5.
+ *
+ * @param solves The list of solves, most recent first.
+ *
+ * @return The pace in milliseconds, or null if there are no solves yet.
+ */
+
+function getPace(solves: SolvesState): ?number {
+  const times = solves
+    .filter(Boolean)
+    .slice(0, 5)
+    .map(solve => solve.time)
+
+  if (times.length === 0) {
+    return null
+  }
+
+  return times.length < 5 ? getMean(times) : getAverage(times)
+}
+
 function mapStateToProps(state: State) {
   return {
+    pace: getPace(state.solves),
     startTime: state.timer.startTime,
     stopTime: state.timer.stopTime,
     status: state.timer.status,

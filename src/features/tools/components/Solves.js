@@ -5,49 +5,62 @@
 import React from 'react'
 import Tooltip from 'react-tooltip'
 import styled from 'styled-components'
-import { Button } from '../../../common/components'
-import { primary, subtle } from '../../../common/colors'
+import ClearSolves from './ClearSolves'
+import { TextButton } from '../../../common/components'
+import { foreground, muted, subtle } from '../../../common/colors'
 import type { Solve } from '../../../app/types'
 
-const Flexbox = styled.div`
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+const Container = styled.div`
+  position: absolute;
+  bottom: 32px;
+  left: 32px;
 `
 
-const Table = styled.table`
-  width: 80%;
-  height: 70%;
-  background: #22262F;
-  text-align: center;
-  display: flex;
-  flex-flow: column;
-  border-radius: 3px;
+const List = styled.ol`
+  max-height: 140px;
+  margin-bottom: 12px;
   overflow-y: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media screen and (max-height: 600px) {
+    max-height: 84px;
+  }
 `
 
-const Row = styled.tr`
-  width: 100%;
-  display: table;
-  table-layout: fixed;
+const RemoveButton = TextButton.extend`
+  padding: 0 8px;
+  opacity: 0;
+  &:focus {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+`
+
+const Row = styled.li`
+  display: flex;
+  color: ${muted};
+  line-height: 28px;
   &:hover {
-    background: ${primary};
-    color: black;
-    cursor: pointer;
+    color: ${foreground};
+  }
+  &:hover ${RemoveButton} {
+    opacity: 1;
   }
 `
 
-const Cell = styled.td`
-  padding: 10px 0;
-  &:nth-child(3) {
-    color: ${subtle};
-  }
+const Index = styled.span`
+  min-width: 32px;
+  color: ${subtle};
 `
 
-const ClearButton = Button.extend`
-  margin: 15px;
+const Time = styled.span`
+  min-width: 56px;
 `
 
 type Props = {
@@ -57,28 +70,33 @@ type Props = {
 }
 
 function Solves({ solves, clearSolves, removeSolve }: Props) {
+  if (solves.length === 0) {
+    return null
+  }
+
   return (
-    <Flexbox>
-      <Table>
-        <tbody>
-          {solves.map((solve, i) =>
-            <Row key={i} data-tip data-for={`${i}`}>
-              <Cell>{solves.length - i}.</Cell>
-              <Cell>
-                {solve.formattedTime.slice(0, -1)}
-                <Tooltip id={`${i}`} effect="solid">
-                  <div>{solve.scramble}</div>
-                </Tooltip>
-              </Cell>
-              <Cell>
-                <span onClick={() => removeSolve(i)}>X</span>
-              </Cell>
-            </Row>
-          )}
-        </tbody>
-      </Table>
-      <ClearButton onClick={clearSolves}>Clear Solves</ClearButton>
-    </Flexbox>
+    <Container>
+      <List>
+        {solves.map((solve, i) => (
+          <Row key={solves.length - i} data-tip data-for={`${i}`}>
+            <Index>{solves.length - i}</Index>
+            <Time>
+              {solve.formattedTime}
+              <Tooltip id={`${i}`} effect="solid" place="right">
+                <div>{solve.scramble}</div>
+              </Tooltip>
+            </Time>
+            <RemoveButton
+              aria-label={`Remove solve ${solves.length - i}`}
+              onClick={() => removeSolve(i)}
+            >
+              ×
+            </RemoveButton>
+          </Row>
+        ))}
+      </List>
+      <ClearSolves solves={solves} clearSolves={clearSolves} />
+    </Container>
   )
 }
 

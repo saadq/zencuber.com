@@ -2,29 +2,37 @@
  * @flow
  */
 
-import React, { Fragment } from 'react'
+import React from 'react'
 import { connect } from 'react-redux'
 import styled from 'styled-components'
 import Timer from '../../features/timer/Timer'
 import Scramble from '../../features/scramble/Scramble'
-import Tools from '../../features/tools/Tools'
+import {
+  Drawing,
+  History,
+  Solves,
+  Stats
+} from '../../features/tools/components'
 import * as SolvesActions from '../../features/tools/actions'
-import { accent, borders } from '../../common/colors'
 import type { State, Solve } from '../types'
 
 const Main = styled.main`
-  width: 95%;
-  margin-top: 2em;
-  margin-left: auto;
-  margin-right: auto;
-  background: ${accent};
   display: flex;
-  align-items: center;
   flex-direction: column;
-  border: 1px solid ${borders};
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  overflow: hidden;
+`
+
+const Hideable = styled.div`
+  opacity: ${props => (props.hidden ? 0 : 1)};
+  visibility: ${props => (props.hidden ? 'hidden' : 'visible')};
+  transition: opacity 0.15s ease-out, visibility 0.15s;
 `
 
 type Props = {
+  isSolving: boolean,
   scramble: {
     scrambleString: string,
     state: string
@@ -34,25 +42,41 @@ type Props = {
   removeSolve: (solveId: number) => mixed
 }
 
-function Home({ scramble, solves, clearSolves, removeSolve }: Props) {
+/**
+ * Once the timer is ready to start, everything except the logo and the timer is
+ * hidden so that the scramble can't be looked at during a solve.
+ */
+
+function Home({
+  isSolving,
+  scramble,
+  solves,
+  clearSolves,
+  removeSolve
+}: Props) {
   return (
-    <Fragment>
-      <Main>
-        <Timer />
+    <Main>
+      <Timer>
+        <History solves={solves} />
+        <Stats solves={solves} />
+      </Timer>
+      <Hideable hidden={isSolving}>
         <Scramble scramble={scramble.scrambleString} />
-      </Main>
-      <Tools
-        clearSolves={clearSolves}
-        removeSolve={removeSolve}
-        scramble={scramble}
-        solves={solves}
-      />
-    </Fragment>
+        <Solves
+          solves={solves}
+          clearSolves={clearSolves}
+          removeSolve={removeSolve}
+        />
+        <Drawing scramble={scramble.state} />
+      </Hideable>
+    </Main>
   )
 }
 
 function mapStateToProps(state: State) {
   return {
+    isSolving:
+      state.timer.status === 'ready' || state.timer.status === 'running',
     scramble: state.scramble.currScramble,
     solves: state.solves
   }

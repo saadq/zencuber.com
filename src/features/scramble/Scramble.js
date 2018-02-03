@@ -4,16 +4,19 @@
 
 import React from 'react'
 import styled from 'styled-components'
-import { subtle } from '../../common/colors'
+import { primary } from '../../common/colors'
 
 const Div = styled.div`
-  width: 100%;
-  background: #22262F;
-  color: ${subtle};
+  position: absolute;
+  top: 17vh;
+  left: 0;
+  right: 0;
+  padding: 0 32px;
+  color: ${primary};
+  font-size: 20px;
+  line-height: 1.6;
   text-align: center;
-  padding: 2em 0;
-  word-spacing: 1em;
-  font-size: 1em;
+  word-spacing: 0.5em;
 `
 
 type Props = {

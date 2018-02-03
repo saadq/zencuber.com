@@ -2,11 +2,24 @@
  * @flow
  */
 
-const primary = '#5ae9e5'
-const accent = '#20232C'
-const background = '#1B1E25'
-const foreground = '#c0c5ce'
-const subtle = '#56656C'
-const borders = '#2a2e39'
+const primary = '#34d399'
+const warning = '#fbbf24'
+const danger = '#e95a5a'
+const accent = '#141518'
+const background = '#0f1012'
+const foreground = '#c9cbcf'
+const muted = '#9a9da5'
+const subtle = '#666971'
+const borders = '#25262b'
 
-export { primary, accent, background, foreground, subtle, borders }
+export {
+  primary,
+  warning,
+  danger,
+  accent,
+  background,
+  foreground,
+  muted,
+  subtle,
+  borders
+}

@@ -3,16 +3,16 @@
  */
 
 import styled from 'styled-components'
-import { foreground } from '../colors'
+import { foreground, borders } from '../colors'
 
 const Button = styled.button`
   padding: 10px 15px;
-  background: #2a2e39;
+  background: ${borders};
   color: ${foreground};
   border: 0;
   border-radius: 2px;
   text-transform: uppercase;
-  transition: background-color .25s ease-in;
+  transition: background-color 0.25s ease-in;
   &:hover {
     background: black;
     cursor: pointer;

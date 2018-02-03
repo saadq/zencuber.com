@@ -2,138 +2,74 @@
  * @flow
  */
 
-import React, { Component } from 'react'
+import React from 'react'
 import styled from 'styled-components'
-import { timeFormatter } from '../../../common/util'
+import { timeFormatter, getMean, getAverage } from '../../../common/util'
+import { primary, subtle } from '../../../common/colors'
 import type { Solve } from '../types'
 
-const Flexbox = styled.div`
+const List = styled.div`
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   justify-content: center;
-  align-items: center;
-  height: 100%;
+  margin-top: 24px;
+  color: ${primary};
+  line-height: 24px;
 `
 
-const Table = styled.table`
-  width: 80%;
-  height: 70%;
-  background: #22262F;
-  text-align: center;
-  display: flex;
-  flex-flow: column;
-  border-radius: 3px;
-  overflow-y: auto;
-  justify-content: center;
+const Stat = styled.span`
+  margin: 0 16px;
 `
 
-const Row = styled.tr`
-  width: 100%;
-  display: table;
-  table-layout: fixed;
-  opacity: ${props => (props.disabled ? 0.5 : 1)};
+const Label = styled.span`
+  margin-right: 8px;
+  color: ${subtle};
 `
 
-const Cell = styled.td`
-  padding: 10px 0;
-`
+const COUNTS = [3, 5, 12, 50, 100]
 
 type Props = {
   solves: Array<Solve>
 }
 
-class Stats extends Component<*> {
-  props: Props
+/**
+ * Return the average of the most recent `n` solves,
+ * where `n` is either 3, 5, 12, 50, or 100.
+ *
+ * In the case that `n` is 3, simply return the mean.
+ *
+ * @param solves The list of solves, most recent first
+ * @param count The amount of solves to calculate the statistic for
+ *
+ * @return The formatted statistic
+ */
 
-  /**
-   * Calculates the mathematical mean of a list of times.
-   *
-   * @param times The list of times
-   *
-   * @return The mathematical mean of a list of times
-   */
+function getStat(solves: Array<Solve>, count: number): string {
+  const times = solves.slice(0, count).map(solve => solve.time)
+  const average = count === 3 ? getMean(times) : getAverage(times)
 
-  getMean(times: Array<number>): number {
-    const sum = times.reduce((acc, time) => acc + time, 0)
-    const mean = sum / times.length
+  return timeFormatter(average)
+}
 
-    return mean
+/**
+ * Shows the averages that there are enough solves for.
+ */
+
+function Stats({ solves }: Props) {
+  if (solves.length === 0) {
+    return <List>hold space to start</List>
   }
 
-  /**
-   * Removes the best 5% and worst 5% of solves and then
-   * returns the mathematical mean of the remaining solves
-   * in the list.
-   *
-   * @param times The list of times
-   *
-   * @return The mean of the normalized set of times
-   */
-
-  getAverage(times: Array<number>): number {
-    const count = times.length
-    const timesToRemove = Math.ceil(0.05 * count)
-    const truncated = times.sort().slice(timesToRemove, count - timesToRemove)
-
-    return this.getMean(truncated)
-  }
-
-  /**
-   * Return the average of the most recent `n` solves,
-   * where `n` is either 3, 5, 12, 50, or 100.
-   *
-   * In the case that `n` is 3, simply return the mean.
-   *
-   * @param count The amount of solves to calculate the statistic for
-   *
-   * @return The formatted statistic
-   */
-
-  getStat(count: number): string {
-    const { solves } = this.props
-
-    if (solves.length < count) {
-      return '-- . --'
-    }
-
-    const times = solves.slice(0, count).map(solve => solve.time)
-    const average = count === 3 ? this.getMean(times) : this.getAverage(times)
-
-    return timeFormatter(average)
-  }
-
-  render() {
-    const { solves } = this.props
-
-    return (
-      <Flexbox>
-        <Table>
-          <tbody>
-            <Row disabled={solves.length < 3}>
-              <Cell>Mo3</Cell>
-              <Cell>{this.getStat(3)}</Cell>
-            </Row>
-            <Row disabled={solves.length < 5}>
-              <Cell>Ao5</Cell>
-              <Cell>{this.getStat(5)}</Cell>
-            </Row>
-            <Row disabled={solves.length < 12}>
-              <Cell>Ao12</Cell>
-              <Cell>{this.getStat(12)}</Cell>
-            </Row>
-            <Row disabled={solves.length < 50}>
-              <Cell>Ao50</Cell>
-              <Cell>{this.getStat(50)}</Cell>
-            </Row>
-            <Row disabled={solves.length < 100}>
-              <Cell>Ao100</Cell>
-              <Cell>{this.getStat(100)}</Cell>
-            </Row>
-          </tbody>
-        </Table>
-      </Flexbox>
-    )
-  }
+  return (
+    <List>
+      {COUNTS.filter(count => solves.length >= count).map(count => (
+        <Stat key={count}>
+          <Label>{count === 3 ? 'mo3' : `ao${count}`}</Label>
+          {getStat(solves, count)}
+        </Stat>
+      ))}
+    </List>
+  )
 }
 
 export default Stats

@@ -6,13 +6,15 @@ import React, { Component } from 'react'
 import styled from 'styled-components'
 import scramby from 'scramby'
 
-const FlexBox = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
-  height: 100%;
-  opacity: .85;
+const Container = styled.div`
+  position: absolute;
+  right: 32px;
+  bottom: 32px;
+  opacity: 0.6;
+  transition: opacity 0.15s ease-out;
+  &:hover {
+    opacity: 1;
+  }
 `
 
 type Props = {
@@ -64,7 +66,7 @@ class Drawing extends Component<*> {
     const { drawing } = this.refs
 
     drawing.innerHTML = ''
-    this.scrambler.drawScramble(drawing, scramble, 300, 180)
+    this.scrambler.drawScramble(drawing, scramble, 200, 120)
   }
 
   /**
@@ -73,9 +75,9 @@ class Drawing extends Component<*> {
 
   render() {
     return (
-      <FlexBox>
+      <Container>
         <div ref="drawing" />
-      </FlexBox>
+      </Container>
     )
   }
 }

@@ -3,5 +3,7 @@
  */
 
 import Button from './Button'
+import ConfirmModal from './ConfirmModal'
+import TextButton from './TextButton'
 
-export { Button }
+export { Button, ConfirmModal, TextButton }
